@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LangChain/LangGraph to AWS Strands Migration Guide</title>
+<meta name="description" content="Comprehensive migration guide from LangChain/LangGraph to AWS Strands Agents SDK."/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300..700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme="light"]{
+--cb:#f5f6f7;--cs:#fff;--cs2:#f0f2f5;--cso:#e8ebef;--csd:#dde1e8;--cd:#d2d6de;--cbr:#c8cdd7;
+--ct:#111827;--ctm:#4b5563;--ctf:#9ca3af;--cti:#f9fafb;
+--cp:#e8610a;--cph:#c44d05;--cpa:#9c3c04;--cpl:#fde8d8;
+--cg:#15803d;--cgb:#dcfce7;
+--ce:#b91c1c;--ceb:#fee2e2;
+--cw:#92400e;--cwb:#fef3c7;
+--cbl:#1d4ed8;--cblb:#eff6ff;
+--ct2:#0f766e;--ct2b:#ccfbf1;
+--rsm:.375rem;--rmd:.5rem;--rlg:.75rem;--rxl:1rem;--rfl:9999px;
+--ssm:0 1px 3px rgba(0,0,0,.08);--smd:0 4px 12px rgba(0,0,0,.1);--slg:0 12px 32px rgba(0,0,0,.12);
+--tr:180ms cubic-bezier(.16,1,.3,1);
+--fb:'Inter',system-ui,sans-serif;--fd:'Syne','Inter',sans-serif;--fm:'JetBrains Mono','Fira Code',monospace;
+--txs:clamp(.75rem,.7rem + .25vw,.875rem);--tsm:clamp(.875rem,.8rem + .35vw,1rem);
+--tbs:clamp(1rem,.95rem + .25vw,1.125rem);--tlg:clamp(1.125rem,1rem + .75vw,1.5rem);
+--txl:clamp(1.5rem,1.2rem + 1.25vw,2.25rem);--t2x:clamp(2rem,1.2rem + 2.5vw,3.5rem);
+--s1:.25rem;--s2:.5rem;--s3:.75rem;--s4:1rem;--s5:1.25rem;--s6:1.5rem;
+--s8:2rem;--s10:2.5rem;--s12:3rem;--s16:4rem;--s20:5rem;--s24:6rem;
+}
+[data-theme="dark"]{
+--cb:#0d1117;--cs:#161b22;--cs2:#1c2128;--cso:#21262d;--csd:#282e36;--cd:#30363d;--cbr:#3d444d;
+--ct:#e6edf3;--ctm:#848d97;--ctf:#484f58;--cti:#0d1117;
+--cp:#ff8c42;--cph:#ffa066;--cpa:#ffb380;--cpl:#3d1f0a;
+--cg:#3fb950;--cgb:#0d2818;
+--ce:#f85149;--ceb:#2d0c0b;
+--cw:#e3b341;--cwb:#2d1f00;
+--cbl:#58a6ff;--cblb:#0c1d3a;
+--ct2:#39d0c4;--ct2b:#0a2928;
+--ssm:0 1px 3px rgba(0,0,0,.4);--smd:0 4px 12px rgba(0,0,0,.5);--slg:0 12px 32px rgba(0,0,0,.6);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{font-family:var(--fb);font-size:var(--tbs);color:var(--ct);background:var(--cb);line-height:1.65;min-height:100dvh}
+img,svg{display:block;max-width:100%}
+a{color:var(--cp);text-decoration:none;transition:color var(--tr)}
+a:hover{color:var(--cph)}
+p,li{max-width:72ch;text-wrap:pretty}
+h1,h2,h3,h4,h5,h6{font-family:var(--fd);text-wrap:balance;line-height:1.15}
+code,pre{font-family:var(--fm)}
+button{cursor:pointer;background:none;border:none;font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cp);outline-offset:3px;border-radius:var(--rsm)}
+.wrap{max-width:1200px;margin-inline:auto;padding-inline:var(--s6)}
+.wrap-n{max-width:960px}
+/* NAV */
+.nav{position:sticky;top:0;z-index:100;background:color-mix(in oklab,var(--cs) 92%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--cd);padding:var(--s3) 0}
+.nav-i{display:flex;align-items:center;justify-content:space-between;gap:var(--s4)}
+.logo{display:flex;align-items:center;gap:var(--s3);font-family:var(--fd);font-weight:700;font-size:var(--tsm);color:var(--ct)}
+.logo svg{color:var(--cp)}
+.navl{display:flex;align-items:center;gap:var(--s1);list-style:none}
+.navl a{color:var(--ctm);font-size:var(--tsm);padding:var(--s2) var(--s3);border-radius:var(--rmd);transition:color var(--tr),background var(--tr)}
+.navl a:hover{color:var(--ct);background:var(--cso)}
+.nacts{display:flex;align-items:center;gap:var(--s2)}
+.ttog{width:36px;height:36px;border-radius:var(--rfl);display:flex;align-items:center;justify-content:center;background:var(--cs2);border:1px solid var(--cbr);transition:background var(--tr),border-color var(--tr);color:var(--ctm)}
+.ttog:hover{background:var(--cso);color:var(--ct)}
+.bnew{background:var(--cp);color:white;font-size:.65rem;font-weight:700;letter-spacing:.05em;padding:2px 8px;border-radius:var(--rfl);text-transform:uppercase}
+.hbg{display:none;flex-direction:column;gap:5px;padding:var(--s2)}
+.hbg span{display:block;width:22px;height:2px;background:var(--ct);border-radius:2px}
+/* HERO */
+.hero{padding:clamp(var(--s16),10vw,var(--s24)) 0 clamp(var(--s12),8vw,var(--s20));position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% -10%,color-mix(in oklab,var(--cp) 12%,transparent),transparent);pointer-events:none}
+.eyb{display:inline-flex;align-items:center;gap:var(--s2);background:var(--cpl);color:var(--cp);border:1px solid color-mix(in oklab,var(--cp) 30%,transparent);font-size:var(--txs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:var(--s1) var(--s3);border-radius:var(--rfl);margin-bottom:var(--s6)}
+.htitle{font-size:var(--t2x);font-weight:800;letter-spacing:-.02em;color:var(--ct);margin-bottom:var(--s6);max-width:18ch}
+.arr{color:var(--cp);display:inline-block;animation:pa 2s ease-in-out infinite}
+@keyframes pa{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+.hsub{font-size:var(--tlg);color:var(--ctm);max-width:60ch;margin-bottom:var(--s8);line-height:1.7}
+.hcta{display:flex;flex-wrap:wrap;gap:var(--s3);margin-bottom:var(--s12)}
+.btn{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--tsm);font-weight:600;padding:var(--s3) var(--s5);border-radius:var(--rmd);border:1.5px solid transparent;transition:background var(--tr),box-shadow var(--tr),transform var(--tr),border-color var(--tr),color var(--tr)}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--smd)}
+.btn:active{transform:translateY(0)}
+.btnp{background:var(--cp);color:white;border-color:var(--cp)}
+.btnp:hover{background:var(--cph);color:white}
+.btng{background:transparent;color:var(--ctm);border-color:var(--cbr)}
+.btng:hover{background:var(--cso);color:var(--ct)}
+.hstats{display:flex;flex-wrap:wrap;gap:var(--s8)}
+.hsv{font-family:var(--fd);font-size:var(--txl);font-weight:800;color:var(--cp)}
+.hsl{font-size:var(--txs);color:var(--ctm);text-transform:uppercase;letter-spacing:.06em}
+.mbann{margin-top:var(--s10);background:var(--cs);border:1px solid var(--cbr);border-radius:var(--rxl);padding:var(--s5) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap;box-shadow:var(--smd)}
+.mflow{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap}
+.mpill{display:inline-flex;align-items:center;gap:var(--s2);background:var(--cs2);border:1px solid var(--cbr);border-radius:var(--rmd);padding:var(--s2) var(--s4);font-family:var(--fm);font-size:var(--tsm);font-weight:600}
+.mpf{color:var(--ctm)}
+.mpt{background:var(--cpl);border-color:color-mix(in oklab,var(--cp) 30%,transparent);color:var(--cp)}
+/* SECTIONS */
+section{padding:clamp(var(--s12),6vw,var(--s20)) 0}
+section+section{border-top:1px solid var(--cd)}
+.eye{font-size:var(--txs);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--cp);margin-bottom:var(--s3)}
+.stit{font-size:var(--txl);font-weight:800;letter-spacing:-.01em;color:var(--ct);margin-bottom:var(--s4)}
+.ssub{font-size:var(--tbs);color:var(--ctm);max-width:55ch;line-height:1.7;margin-bottom:var(--s10)}
+/* PHILOSOPHY CARDS */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s6)}
+.pcard{background:var(--cs);border:1px solid var(--cbr);border-radius:var(--rxl);padding:var(--s8);box-shadow:var(--ssm);transition:box-shadow var(--tr),transform var(--tr)}
+.pcard:hover{box-shadow:var(--smd);transform:translateY(-2px)}
+.cbdg{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--txs);font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:var(--s1) var(--s3);border-radius:var(--rfl);margin-bottom:var(--s5)}
+.bdl{background:var(--cblb);color:var(--cbl);border:1px solid color-mix(in oklab,var(--cbl) 25%,transparent)}
+.bdo{background:var(--cpl);color:var(--cp);border:1px solid color-mix(in oklab,var(--cp) 25%,transparent)}
+.pcard h3{font-size:var(--tlg);font-weight:700;margin-bottom:var(--s4);color:var(--ct)}
+.pcard p{color:var(--ctm);line-height:1.7}
+.pq{font-style:italic;font-size:var(--tbs);color:var(--ct);border-left:3px solid var(--cp);padding-left:var(--s5);margin:var(--s6) 0}
+.pas{margin-top:var(--s6);display:flex;flex-direction:column;gap:var(--s3)}
+.pa{display:flex;align-items:flex-start;gap:var(--s3);font-size:var(--tsm);color:var(--ctm)}
+.pa strong{color:var(--ct);min-width:110px;display:inline-block;flex-shrink:0}
+/* TABLE */
+.tw{overflow-x:auto;border-radius:var(--rxl);border:1px solid var(--cbr);box-shadow:var(--ssm)}
+table{border-collapse:collapse;width:100%;background:var(--cs)}
+thead{background:var(--cs2);border-bottom:2px solid var(--cd)}
+th{text-align:left;padding:var(--s4) var(--s5);font-size:var(--txs);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ctm)}
+td{padding:var(--s4) var(--s5);border-bottom:1px solid var(--cd);font-size:var(--tsm);color:var(--ctm);vertical-align:middle}
+td:not(:first-child){text-align:center}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--cs2)}
+.tf{color:var(--ct);font-weight:500}
+.tn{font-size:var(--txs);color:var(--ctm)}
+.sf{display:inline-flex;align-items:center;gap:4px;background:var(--cgb);color:var(--cg);font-size:var(--txs);font-weight:600;padding:3px 10px;border-radius:var(--rfl)}
+.sp{display:inline-flex;align-items:center;gap:4px;background:var(--cwb);color:var(--cw);font-size:var(--txs);font-weight:600;padding:3px 10px;border-radius:var(--rfl)}
+.sn{display:inline-flex;align-items:center;gap:4px;background:var(--ceb);color:var(--ce);font-size:var(--txs);font-weight:600;padding:3px 10px;border-radius:var(--rfl)}
+.cr td{background:var(--cso);font-size:var(--txs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ctf);padding:var(--s2) var(--s5)}
+/* GAP CARDS */
+.gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:var(--s5)}
+.gc{background:var(--cs);border:1px solid var(--cbr);border-radius:var(--rxl);padding:var(--s6);box-shadow:var(--ssm);transition:box-shadow var(--tr),transform var(--tr)}
+.gc:hover{box-shadow:var(--smd);transform:translateY(-2px)}
+.gh{display:flex;align-items:flex-start;gap:var(--s4);margin-bottom:var(--s4)}
+.gi{width:40px;height:40px;border-radius:var(--rmd);flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.gic{background:var(--ceb);color:var(--ce)}
+.gip{background:var(--cwb);color:var(--cw)}
+.gig{background:var(--cgb);color:var(--cg)}
+.gc h3{font-size:var(--tbs);font-weight:700;color:var(--ct);margin-bottom:2px}
+.gsev{font-size:var(--txs);font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.gsev.c{color:var(--ce)}.gsev.p{color:var(--cw)}.gsev.g{color:var(--cg)}
+.gc p{font-size:var(--tsm);color:var(--ctm);line-height:1.7;margin-bottom:var(--s4)}
+.gr{background:var(--cs2);border-radius:var(--rmd);padding:var(--s3) var(--s4);font-size:var(--tsm)}
+.gr strong{color:var(--ct)}
+/* CODE */
+.cgr{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+.cw2{border-radius:var(--rxl);overflow:hidden;border:1px solid var(--cbr);box-shadow:var(--ssm)}
+.ch{display:flex;align-items:center;justify-content:space-between;padding:var(--s3) var(--s5);background:var(--cso);border-bottom:1px solid var(--cd)}
+.ctit{font-size:var(--tsm);font-weight:700;color:var(--ct);display:flex;align-items:center;gap:var(--s2)}
+.cln{font-size:var(--txs);color:var(--ctf)}
+pre{background:var(--cs);padding:var(--s5);overflow-x:auto;font-size:.78rem;line-height:1.75;margin:0}
+.ck{color:var(--cbl);font-weight:600}
+.cf{color:var(--cp)}
+.cst{color:var(--cg)}
+.cc{color:var(--ctf);font-style:italic}
+.cx{color:var(--ct2);font-weight:600}
+.cext{font-size:var(--tbs);font-weight:700;margin-bottom:var(--s5);display:flex;align-items:center;gap:var(--s3);color:var(--ct)}
+.lb{font-size:var(--txs);background:var(--cgb);color:var(--cg);padding:2px 10px;border-radius:var(--rfl);font-weight:700}
+.cexs{display:flex;flex-direction:column;gap:var(--s10)}
+/* DECISION */
+.dm{display:flex;flex-direction:column;gap:var(--s3)}
+.dr{background:var(--cs);border:1px solid var(--cbr);border-radius:var(--rlg);padding:var(--s5) var(--s6);display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--s4);align-items:center;transition:box-shadow var(--tr)}
+.dr:hover{box-shadow:var(--smd)}
+.ds{font-weight:600;color:var(--ct);font-size:var(--tsm)}
+.dss{font-weight:400;color:var(--ctm);font-size:var(--txs);margin-top:2px}
+.vr{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--txs);font-weight:700;padding:var(--s2) var(--s3);border-radius:var(--rmd)}
+.vf{background:var(--cgb);color:var(--cg)}
+.vp{background:var(--cwb);color:var(--cw)}
+.vk{background:var(--ceb);color:var(--ce)}
+.vh{background:var(--ct2b);color:var(--ct2)}
+.drn{font-size:var(--txs);color:var(--ctm)}
+.dh{display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--s4);padding:var(--s3) var(--s6)}
+.dh span{font-size:var(--txs);font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ctf)}
+/* ARCH */
+.ad{background:var(--cs);border:1px solid var(--cbr);border-radius:var(--rxl);padding:var(--s8);box-shadow:var(--smd)}
+.als{display:flex;flex-direction:column;gap:var(--s3)}
+.al{border-radius:var(--rlg);padding:var(--s5) var(--s6);border:1px solid var(--cbr)}
+.alg{background:color-mix(in oklab,var(--cbl) 8%,var(--cs));border-color:color-mix(in oklab,var(--cbl) 30%,transparent)}
+.alo{background:color-mix(in oklab,var(--cp) 8%,var(--cs));border-color:color-mix(in oklab,var(--cp) 30%,transparent)}
+.alm{background:color-mix(in oklab,var(--ct2) 8%,var(--cs));border-color:color-mix(in oklab,var(--ct2) 30%,transparent)}
+.ala{background:color-mix(in oklab,var(--cg) 8%,var(--cs));border-color:color-mix(in oklab,var(--cg) 30%,transparent)}
+.alt{font-weight:700;font-size:var(--tsm);margin-bottom:var(--s2);display:flex;align-items:center;gap:var(--s2)}
+.alt.l{color:var(--cbl)}.alt.s{color:var(--cp)}.alt.m{color:var(--ct2)}.alt.a{color:var(--cg)}
+.al p{font-size:var(--tsm);color:var(--ctm)}
+.ans{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.an{background:var(--cs2);border:1px solid var(--cbr);border-radius:var(--rmd);padding:var(--s2) var(--s3);font-family:var(--fm);font-size:var(--txs);color:var(--ctm)}
+.ac{text-align:center;color:var(--ctf);font-size:var(--tsm);padding:var(--s1) 0}
+/* ROADMAP */
+.rm{display:flex;flex-direction:column}
+.rmi{display:grid;grid-template-columns:48px 1fr;gap:var(--s6);padding-bottom:var(--s8)}
+.rmi:last-child{padding-bottom:0}
+.rmt{display:flex;flex-direction:column;align-items:center}
+.rmd2{width:48px;height:48px;border-radius:var(--rfl);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:var(--tsm);font-weight:800;color:white}
+.p1{background:var(--cp)}.p2{background:var(--cbl)}.p3{background:var(--ct2)}.p4{background:var(--cg)}
+.rml{width:2px;flex:1;background:var(--cd);margin-top:var(--s2)}
+.rmi:last-child .rml{display:none}
+.rmc{padding-top:var(--s2)}
+.rmp{font-size:var(--txs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ctf);margin-bottom:var(--s1)}
+.rmh{font-size:var(--tlg);font-weight:700;color:var(--ct);margin-bottom:var(--s3)}
+.rmts{display:flex;flex-direction:column;gap:var(--s2)}
+.rmtk{display:flex;align-items:flex-start;gap:var(--s3);background:var(--cs);border:1px solid var(--cbr);border-radius:var(--rmd);padding:var(--s3) var(--s4);font-size:var(--tsm)}
+.ti{flex-shrink:0;margin-top:2px}
+/* CALLOUT */
+.cal{border-radius:var(--rlg);padding:var(--s5) var(--s6);display:flex;gap:var(--s4);align-items:flex-start;border:1px solid transparent;margin:var(--s8) 0}
+.ci{background:var(--cblb);border-color:color-mix(in oklab,var(--cbl) 25%,transparent)}
+.cw3{background:var(--cwb);border-color:color-mix(in oklab,var(--cw) 25%,transparent)}
+.cs3{background:var(--cgb);border-color:color-mix(in oklab,var(--cg) 25%,transparent)}
+.cico{flex-shrink:0}
+.ci .cico{color:var(--cbl)}.cw3 .cico{color:var(--cw)}.cs3 .cico{color:var(--cg)}
+.cbdy p{font-size:var(--tsm);color:var(--ct);max-width:none;line-height:1.65}
+.cbdy strong{color:var(--ct)}
+/* FOOTER */
+.ft{border-top:1px solid var(--cd);padding:var(--s10) 0;background:var(--cs)}
+.fti{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--s4)}
+.ftb{display:flex;align-items:center;gap:var(--s3);font-family:var(--fd);font-weight:700;color:var(--ct)}
+.ftl{display:flex;gap:var(--s6);flex-wrap:wrap}
+.ftl a{font-size:var(--tsm);color:var(--ctm)}
+.ftl a:hover{color:var(--ct)}
+.ftn{font-size:var(--txs);color:var(--ctf)}
+@media(max-width:768px){
+.navl{display:none}
+.navl.open{display:flex;flex-direction:column;position:absolute;top:58px;left:0;right:0;background:var(--cs);border-bottom:1px solid var(--cd);padding:var(--s4);gap:var(--s1);z-index:200}
+.hbg{display:flex}
+.pgrid,.cgr{grid-template-columns:1fr}
+.dr{grid-template-columns:1fr}
+.dh{display:none}
+.mbann{flex-direction:column}
+.rmi{grid-template-columns:36px 1fr;gap:var(--s4)}
+.rmd2{width:36px;height:36px;font-size:var(--txs)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.arr{animation:none}}
+</style>
+
+<style>
+.src-link{display:flex;flex-direction:column;gap:4px;padding:var(--s3) var(--s4);background:var(--cbg);border:1px solid var(--cbr);border-radius:var(--rmd);text-decoration:none;transition:border-color var(--tr),background var(--tr);}
+.src-link:hover{border-color:var(--cp);background:var(--cs2);}
+.sl-title{font-weight:600;font-size:var(--tsm);color:var(--ct);}
+.sl-meta{font-size:var(--txs);color:var(--ctm);}
+</style>
+</head>
+<body>
+<nav class="nav">
+<div class="wrap">
+<div class="nav-i">
+<a href="#top" class="logo">
+<svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-label="Logo">
+<rect x="2" y="2" width="10" height="10" rx="2.5" fill="currentColor" opacity="0.25"/>
+<rect x="2" y="16" width="10" height="10" rx="2.5" fill="currentColor" opacity="0.5"/>
+<rect x="16" y="9" width="10" height="10" rx="2.5" fill="currentColor"/>
+</svg>
+Strands Migration
+</a>
+<ul class="navl" id="navLinks" role="list">
+<li><a href="#philosophy">Philosophy</a></li>
+<li><a href="#features">Feature Matrix</a></li>
+<li><a href="#sources">Sources</a></li>
+<li><a href="#gaps">Gaps</a></li>
+<li><a href="#realworld">Real-World</a></li>
+<li><a href="#code">Code</a></li>
+<li><a href="#decision">Decision Matrix</a></li>
+<li><a href="#hybrid">Hybrid Arch</a></li>
+<li><a href="#roadmap">Roadmap</a></li>
+</ul>
+<div class="nacts">
+<span class="bnew">May 2026</span>
+<button class="ttog" data-theme-toggle aria-label="Toggle theme">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+</button>
+<button class="hbg" id="hamburger" aria-label="Menu" aria-expanded="false">
+<span></span><span></span><span></span>
+</button>
+</div>
+</div>
+</div>
+</nav>
+<section class="hero" id="top">
+<div class="wrap">
+<div class="eyb">
+<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><circle cx="5" cy="5" r="5"/></svg>
+AWS Strands SDK &bull; Migration Guide &bull; 2026
+</div>
+<h1 class="htitle">LangChain &amp; LangGraph<br><span class="arr">&#8594;</span> AWS Strands</h1>
+<p class="hsub">A deep-dive technical guide to migrating from LangChain/LangGraph to AWS Strands Agents SDK. Covers philosophy gaps, full feature matrix, critical gaps, side-by-side code, decision matrix, hybrid architecture, and a 4-phase migration roadmap.</p>
+<div class="hcta">
+<a href="#decision" class="btn btnp">&#9776;&nbsp; Decision Matrix</a>
+<a href="#code" class="btn btng">Code Examples</a>
+<a href="#roadmap" class="btn btng">Migration Roadmap</a>
+</div>
+<div class="hstats">
+<div><div class="hsv">~80%</div><div class="hsl">Use cases fully replaceable</div></div>
+<div><div class="hsv">3x</div><div class="hsl">Less code for agent loops</div></div>
+<div><div class="hsv">4</div><div class="hsl">Critical LangGraph gaps</div></div>
+<div><div class="hsv">Hybrid</div><div class="hsl">AWS-endorsed architecture</div></div>
+</div>
+<div class="mbann">
+<div class="mflow">
+<span class="mpill mpf">LangChain / LangGraph</span>
+<span style="color:var(--cp);font-size:var(--tlg)">&nbsp;&#8594;&nbsp;</span>
+<span class="mpill mpt">&#9889;&nbsp; AWS Strands Agents SDK</span>
+</div>
+<div style="font-size:var(--txs);color:var(--ctm)">Open Source &bull; Released May 2025 &bull; Python &amp; TypeScript &bull; Apache 2.0</div>
+</div>
+</div>
+</section>
+
+<section id="sources" style="padding:var(--s10) 0;background:var(--cs2);">
+<div class="wrap">
+<p class="eye">Real-World Evidence Base</p>
+<h2 class="stit" style="margin-bottom:var(--s4)">Sources &amp; Real-World Experiences</h2>
+<p style="font-size:var(--tsm);color:var(--ctm);max-width:65ch;margin-bottom:var(--s8)">Built from developer accounts, official AWS docs, Reddit threads, and production deployment reports &mdash; May 2025 to May 2026.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:var(--s4)">
+
+<div class="gc" style="background:var(--cbg);border:1px solid var(--cbr);border-radius:var(--rlg);padding:var(--s5)">
+<div style="font-size:var(--txs);font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--cp);margin-bottom:var(--s3)">Developer First-Hand Accounts</div>
+<div style="display:flex;flex-direction:column;gap:var(--s3)">
+<a href="https://dev.to/aws-builders/aws-strands-replaced-60-lines-of-langgraph-with-3-heres-the-full-story-2ok0" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">"AWS Strands Replaced 40 Lines of LangGraph With 3" &#8599;</span>
+<span class="sl-meta">dev.to &bull; AWS Community Builders &bull; Mar 2026 &bull; Real migration; honest pros/cons</span>
+</a>
+<a href="https://dev.to/aws/first-impressions-with-strands-agents-sdk-4hha" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">"First Impressions with Strands Agents SDK" &#8599;</span>
+<span class="sl-meta">dev.to &bull; AWS &bull; Jun 2025 &bull; Hands-on; hit Bedrock throttling limits in practice</span>
+</a>
+<a href="https://www.reddit.com/r/LangChain/comments/1mcc5u1/beginnerfriendly_guide_to_aws_strands_agents/" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">r/LangChain &bull; "Beginner-Friendly Guide to AWS Strands" &#8599;</span>
+<span class="sl-meta">Reddit &bull; Jul 2025 &bull; Community: surprised by non-AWS model flexibility; DeepSeek works</span>
+</a>
+<a href="https://www.reddit.com/r/LocalLLaMA/comments/1lmni3q/what_framework_are_you_using_to_build_ai_agents/" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">r/LocalLLaMA &bull; "What framework for AI Agents?" &#8599;</span>
+<span class="sl-meta">Reddit &bull; Jun 2025 &bull; "For straightforward tasks, Strands is becoming my go-to"</span>
+</a>
+<a href="https://www.reddit.com/r/AI_Agents/comments/1l4uq7v/why_use_langgraph/" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">r/AI_Agents &bull; "Why use LangGraph?" &#8599;</span>
+<span class="sl-meta">Reddit &bull; Jun 2025 &bull; Community debate: LangGraph vs Strands vs PydanticAI</span>
+</a>
+</div>
+</div>
+
+<div class="gc" style="background:var(--cbg);border:1px solid var(--cbr);border-radius:var(--rlg);padding:var(--s5)">
+<div style="font-size:var(--txs);font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#5591c7;margin-bottom:var(--s3)">Official AWS Sources</div>
+<div style="display:flex;flex-direction:column;gap:var(--s3)">
+<a href="https://aws.amazon.com/blogs/opensource/introducing-strands-agents-an-open-source-ai-agents-sdk/" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">Introducing Strands Agents, an Open Source AI Agents SDK &#8599;</span>
+<span class="sl-meta">AWS Open Source Blog &bull; May 2025 &bull; Official announcement, architecture diagrams</span>
+</a>
+<a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/comparing-agentic-ai-frameworks.html" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">Comparing Agentic AI Frameworks &mdash; AWS Prescriptive Guidance &#8599;</span>
+<span class="sl-meta">AWS Docs &bull; Official matrix &bull; Strands "Strongest" for AWS integration &amp; autonomy</span>
+</a>
+<a href="https://strandsagents.com/docs/user-guide/deploy/operating-agents-in-production/" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">Operating Agents in Production &mdash; Official Strands Docs &#8599;</span>
+<span class="sl-meta">strandsagents.com &bull; SlidingWindowConversationManager, retry configs, tool security</span>
+</a>
+<a href="https://strandsagents.com/blog/" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">Strands Agents Official Blog &#8599;</span>
+<span class="sl-meta">strandsagents.com &bull; 25M+ downloads &bull; Steering Hooks: 100% vs graph-based 80.8% accuracy</span>
+</a>
+<a href="https://aws.amazon.com/blogs/machine-learning/strands-agents-sdk-a-technical-deep-dive-into-agent-architectures-and-observability" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">Strands Agents SDK: Technical Deep Dive &#8599;</span>
+<span class="sl-meta">AWS ML Blog &bull; Jul 2025 &bull; Production deployment patterns &amp; observability</span>
+</a>
+</div>
+</div>
+
+<div class="gc" style="background:var(--cbg);border:1px solid var(--cbr);border-radius:var(--rlg);padding:var(--s5)">
+<div style="font-size:var(--txs);font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#6daa45;margin-bottom:var(--s3)">Framework Comparisons &amp; Analysis</div>
+<div style="display:flex;flex-direction:column;gap:var(--s3)">
+<a href="https://builder.aws.com/content/3AzsgG6TreTO3uLRqpWNxfEyUhe/picking-an-ai-agent-framework-in-2026" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">"Picking an AI Agent Framework in 2026" (AWS Builder Center) &#8599;</span>
+<span class="sl-meta">Mar 2026 &bull; "LangGraph with LangSmith is the most mature story"</span>
+</a>
+<a href="https://www.linkedin.com/pulse/choosing-agentic-ai-framework-practical-guide-sandeep-seshadri-btiwe" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">"Choosing an Agentic AI Framework: A Practical Guide" &#8599;</span>
+<span class="sl-meta">LinkedIn &bull; Nov 2025 &bull; Strands for AWS startups; LangGraph for regulated fintech</span>
+</a>
+<a href="https://langfuse.com/blog/2025-03-19-ai-agent-comparison" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">"Comparing Open-Source AI Agent Frameworks" (Langfuse) &#8599;</span>
+<span class="sl-meta">Mar 2025 &bull; LangGraph vs OpenAI Agents SDK vs Google ADK vs Strands</span>
+</a>
+<a href="https://monday.com/blog/ai-agents/ai-agent-frameworks/" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">"AI Agent Frameworks: Top 7 Picks for 2026" &#8599;</span>
+<span class="sl-meta">Monday.com &bull; Apr 2026 &bull; LangGraph: 2-4 week ramp-up; Strands: lower overhead</span>
+</a>
+<a href="https://www.youtube.com/watch?v=SU5rPALw1os" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">"Choosing the RIGHT Agentic AI Framework in 2025" (YouTube) &#8599;</span>
+<span class="sl-meta">Sep 2025 &bull; 11-framework comparison including Strands, LangGraph, CrewAI, AutoGen</span>
+</a>
+<a href="https://www.youtube.com/watch?v=NzZOm-kaO94" target="_blank" rel="noopener noreferrer" class="src-link">
+<span class="sl-title">AWS re:Invent 2025 &bull; "Build production AI agents with Strands SDK" &#8599;</span>
+<span class="sl-meta">Dec 2025 &bull; TypeScript SDK + SOP Steering for production quality</span>
+</a>
+</div>
+</div>
+
+</div>
+</div>
+</section>
+<section id="philosophy">
+<div class="wrap">
+<p class="eye">Core Architectural Difference</p>
+<h2 class="stit">The Philosophy Gap</h2>
+<p class="ssub">Before comparing features, understand the fundamental architectural philosophy that separates LangGraph from AWS Strands. This single difference shapes every migration decision.</p>
+<div class="pgrid">
+<div class="pcard">
+<div class="cbdg bdl">LangGraph / LangChain</div>
+<h3>You Design the Graph. The Model Executes It.</h3>
+<div class="pq">"Define every node, every edge, every conditional branch &mdash; then hand it to the LLM to fill in the blanks."</div>
+<p>LangGraph is fundamentally a <strong>state machine</strong>. You write explicit <code>StateGraph</code> definitions with typed state schemas, conditional routing logic, parallel branches, and checkpoint mechanisms. The LLM is a worker inside your orchestration &mdash; it doesn&rsquo;t decide what happens next, you do.</p>
+<div class="pas">
+<div class="pa"><strong>Control model</strong> Developer-defined graph topology</div>
+<div class="pa"><strong>Execution</strong> Deterministic, auditable, reproducible</div>
+<div class="pa"><strong>Best for</strong> Compliance, regulated workflows, HITL</div>
+<div class="pa"><strong>Complexity</strong> High setup, precise control</div>
+</div>
+</div>
+<div class="pcard">
+<div class="cbdg bdo">AWS Strands Agents SDK</div>
+<h3>You Give the Model Tools. It Figures Out the Graph.</h3>
+<div class="pq">"Define a system prompt and a list of tools &mdash; the LLM autonomously decides planning, chaining, and execution at runtime."</div>
+<p>Strands takes a <strong>model-driven approach</strong>. The LLM&rsquo;s own reasoning drives the agentic loop. You declare available tools; the model decides when and how to use them, how many steps to take, and when to stop. Orchestration is emergent, not prescribed.</p>
+<div class="pas">
+<div class="pa"><strong>Control model</strong> Model-driven runtime orchestration</div>
+<div class="pa"><strong>Execution</strong> Emergent, flexible, non-deterministic</div>
+<div class="pa"><strong>Best for</strong> Tool agents, RAG, autonomous reasoning</div>
+<div class="pa"><strong>Complexity</strong> Minimal setup, reduced boilerplate</div>
+</div>
+</div>
+</div>
+<div class="cal ci" style="margin-top:var(--s8)">
+<div class="cico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+<div class="cbdy"><p><strong>AWS&rsquo;s own recommendation:</strong> AWS published a reference architecture explicitly combining both frameworks &mdash; LangGraph for macro-level deterministic orchestration and Strands for autonomous reasoning within each node. This is not an either/or choice for complex enterprise systems.</p></div>
+</div>
+</div>
+</section>
+<section id="features">
+<div class="wrap">
+<p class="eye">Capability Comparison</p>
+<h2 class="stit">Full Feature Matrix</h2>
+<p class="ssub">Every major feature of LangChain and LangGraph mapped against AWS Strands &mdash; with migration coverage status and notes.</p>
+<div class="tw">
+<table>
+<thead><tr>
+<th style="width:34%">Feature / Capability</th>
+<th>LangChain</th><th>LangGraph</th><th>AWS Strands</th>
+<th style="width:22%">Migration Notes</th>
+</tr></thead>
+<tbody>
+<tr class="cr"><td colspan="5">Agent Patterns</td></tr>
+<tr><td class="tf">Single-agent ReAct loop</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td class="tn">Strands is ~90% less code</td></tr>
+<tr><td class="tf">Multi-agent orchestration</td><td><span class="sp">Partial</span></td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td class="tn">Strands: agents as tools natively</td></tr>
+<tr><td class="tf">Deterministic graph workflows</td><td><span class="sn">None</span></td><td><span class="sf">Full</span></td><td><span class="sn">None</span></td><td class="tn">Critical gap &mdash; keep LangGraph</td></tr>
+<tr><td class="tf">Conditional edge routing</td><td><span class="sn">None</span></td><td><span class="sf">Full</span></td><td><span class="sn">None</span></td><td class="tn">LangGraph only</td></tr>
+<tr><td class="tf">Human-in-the-Loop (HITL)</td><td><span class="sp">Partial</span></td><td><span class="sf">Full</span></td><td><span class="sp">Partial</span></td><td class="tn">Use AgentCore for managed HITL</td></tr>
+<tr><td class="tf">Parallel branch execution</td><td><span class="sn">None</span></td><td><span class="sf">Full</span></td><td><span class="sp">Partial</span></td><td class="tn">Strands: async concurrent tool calls</td></tr>
+<tr class="cr"><td colspan="5">Memory &amp; State</td></tr>
+<tr><td class="tf">Within-session memory</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td class="tn">Built-in conversation history</td></tr>
+<tr><td class="tf">Persistent cross-session memory</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sp">Partial</span></td><td class="tn">S3 Vectors plugin, DynamoDB</td></tr>
+<tr><td class="tf">Typed state schema (StateGraph)</td><td><span class="sn">None</span></td><td><span class="sf">Full</span></td><td><span class="sn">None</span></td><td class="tn">Model handles state internally</td></tr>
+<tr><td class="tf">Session management + IDs</td><td><span class="sp">Partial</span></td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td class="tn">Native session_id + state stores</td></tr>
+<tr class="cr"><td colspan="5">RAG &amp; Retrieval</td></tr>
+<tr><td class="tf">Vector store integration</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td class="tn">S3 Vectors, OpenSearch, pgvector</td></tr>
+<tr><td class="tf">Agentic RAG pipeline</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td class="tn">Direct migration possible</td></tr>
+<tr><td class="tf">Document loaders (100+ types)</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sp">Partial</span></td><td class="tn">LangChain has deeper loader ecosystem</td></tr>
+<tr><td class="tf">Bedrock Knowledge Bases</td><td><span class="sp">Partial</span></td><td><span class="sp">Partial</span></td><td><span class="sf">Full</span></td><td class="tn">Native Bedrock KB integration</td></tr>
+<tr class="cr"><td colspan="5">Tools &amp; Models</td></tr>
+<tr><td class="tf">Custom tool definition</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td class="tn">@tool decorator, clean API</td></tr>
+<tr><td class="tf">MCP (Model Context Protocol)</td><td><span class="sp">Partial</span></td><td><span class="sp">Partial</span></td><td><span class="sf">Full</span></td><td class="tn">Native MCPClient &mdash; Strands wins</td></tr>
+<tr><td class="tf">Amazon Bedrock models</td><td><span class="sp">Partial</span></td><td><span class="sp">Partial</span></td><td><span class="sf">Full</span></td><td class="tn">Strands is Bedrock-native</td></tr>
+<tr><td class="tf">OpenAI / Azure OpenAI</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td class="tn">OpenAI-compatible API support</td></tr>
+<tr><td class="tf">Ollama / local models</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td class="tn">Both support local inference</td></tr>
+<tr><td class="tf">Multi-modal (vision + text)</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sp">Partial</span></td><td class="tn">LangChain/LangGraph rated stronger</td></tr>
+<tr class="cr"><td colspan="5">Observability &amp; Deployment</td></tr>
+<tr><td class="tf">Tracing / observability</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td class="tn">Native OTel &rarr; CloudWatch / X-Ray</td></tr>
+<tr><td class="tf">LangSmith tracing</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sp">Partial</span></td><td class="tn">OTel bridge to LangSmith works</td></tr>
+<tr><td class="tf">AWS Lambda deployment</td><td><span class="sp">Partial</span></td><td><span class="sp">Partial</span></td><td><span class="sf">Full</span></td><td class="tn">Native Lambda handlers</td></tr>
+<tr><td class="tf">Streaming responses</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td class="tn">Both support streaming</td></tr>
+<tr><td class="tf">Async / concurrent execution</td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td><span class="sf">Full</span></td><td class="tn">Full async support in Strands</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="gaps">
+<div class="wrap">
+<p class="eye">What Strands Cannot Replace</p>
+<h2 class="stit">Critical Gap Analysis</h2>
+<p class="ssub">Scenarios where LangGraph&rsquo;s explicit graph model provides capabilities Strands&rsquo;s model-driven approach cannot replicate &mdash; and what to do about each.</p>
+<div class="gg">
+<div class="gc">
+<div class="gh">
+<div class="gi gic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+<div><h3>Deterministic Graph Workflows</h3><span class="gsev c">Critical Gap &mdash; Keep LangGraph</span></div>
+</div>
+<p>LangGraph&rsquo;s <code>StateGraph</code> with explicit nodes, typed state, and conditional edges guarantees business logic executes in a precise, auditable, reproducible order. Strands leaves these decisions to the LLM at runtime &mdash; unacceptable for compliance-critical systems like financial approvals, healthcare decision trees, or regulated pipelines.</p>
+<div class="gr"><strong>Recommendation:</strong> Keep LangGraph for macro orchestration. Embed Strands agents inside nodes for autonomous sub-tasks.</div>
+</div>
+<div class="gc">
+<div class="gh">
+<div class="gi gic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+<div><h3>Human-in-the-Loop (HITL)</h3><span class="gsev c">Critical Gap &mdash; Partial Workaround</span></div>
+</div>
+<p>LangGraph has first-class support for pausing execution at a checkpoint, waiting for human approval, and resuming &mdash; essential for enterprise workflows. Strands&rsquo;s model-driven loop doesn&rsquo;t natively pause at checkpoints. Workarounds require custom tools or Bedrock AgentCore&rsquo;s managed capabilities.</p>
+<div class="gr"><strong>Recommendation:</strong> Use Bedrock AgentCore for long-running HITL flows, or maintain LangGraph for workflows requiring formal human approval steps.</div>
+</div>
+<div class="gc">
+<div class="gh">
+<div class="gi gip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg></div>
+<div><h3>Parallel Branch State Isolation</h3><span class="gsev p">Moderate Gap &mdash; Workaround Available</span></div>
+</div>
+<p>LangGraph supports true parallel branch execution where each branch has strictly isolated state and explicit merge logic at join nodes. Strands can fire multiple async tool calls concurrently, but state isolation is less granular for fan-out/fan-in workflows with independent sub-states per branch.</p>
+<div class="gr"><strong>Recommendation:</strong> Strands async is sufficient for most tool-level parallelism. Use LangGraph for complex parallel workflows with independent state isolation.</div>
+</div>
+<div class="gc">
+<div class="gh">
+<div class="gi gip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+<div><h3>Ecosystem Breadth (Non-AWS)</h3><span class="gsev p">Moderate Gap &mdash; AWS Teams Unaffected</span></div>
+</div>
+<p>LangChain has 100+ document loaders (Confluence, Notion, SharePoint, Slack), 40+ vector stores (Pinecone, Weaviate, Chroma, Qdrant), and extensive evaluation tooling. Strands integrations are primarily AWS-native: S3 Vectors, OpenSearch, DynamoDB, Bedrock.</p>
+<div class="gr"><strong>Recommendation:</strong> AWS-native stacks (Bedrock + OpenSearch + S3): fully covered. Mixed or non-AWS data sources may need LangChain wrappers.</div>
+</div>
+<div class="gc">
+<div class="gh">
+<div class="gi gip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+<div><h3>Multimodal Pipeline Maturity</h3><span class="gsev p">Minor Gap &mdash; Improving</span></div>
+</div>
+<p>AWS Prescriptive Guidance rates LangChain/LangGraph as &ldquo;Strongest&rdquo; for multimodal capabilities while Strands is &ldquo;Strong.&rdquo; For complex pipelines combining vision models, audio, and text in a single orchestrated flow, LangChain has more mature integration patterns and testing tooling.</p>
+<div class="gr"><strong>Recommendation:</strong> Pure text+tool agents: Strands is fine. Complex multimodal pipelines may still benefit from LangChain&rsquo;s deeper ecosystem.</div>
+</div>
+<div class="gc">
+<div class="gh">
+<div class="gi gig"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+<div><h3>Everything Else &mdash; Fully Covered</h3><span class="gsev g">No Gap &mdash; Strands Wins</span></div>
+</div>
+<p>Single-agent loops, tool-calling agents, multi-agent systems, RAG pipelines on AWS, MCP integration, session memory, streaming, Lambda + ECS deployment, Bedrock model support, OpenTelemetry observability, async execution &mdash; all fully supported with far less code than LangChain equivalents.</p>
+<div class="gr"><strong>Recommendation:</strong> Migrate all of the above to Strands. Start all new AWS-native agents directly in Strands.</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="realworld">
+<div class="wrap">
+<p class="eye">From the Community &amp; Real Deployments</p>
+<h2 class="stit">Real-World Limitations Found in Practice</h2>
+<p class="ssub">Honest findings from developers who have actually shipped Strands in production &mdash; not just documentation claims.</p>
+<div class="gg">
+<div class="gc">
+<div class="gh">
+<div class="gi gic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+<div><h3>Bedrock Throttling in Practice</h3><span class="gsev c">Real Production Issue</span></div>
+</div>
+<p>Developers hit <code>ConverseStream API at capacity</code> errors when the default Claude Sonnet (us-west-2) is throttled under load. Surfaces as a Strands pain point even though it is a Bedrock quota issue.</p>
+<div class="gr"><strong>Fix:</strong> Specify model version explicitly, switch regions, or use <code>RetryConfig(max_attempts=3)</code>. Monitor Bedrock quotas in CloudWatch. &mdash; <a href="https://dev.to/aws/first-impressions-with-strands-agents-sdk-4hha" target="_blank" rel="noopener noreferrer">dev.to &#8599;</a></div>
+</div>
+<div class="gc">
+<div class="gh">
+<div class="gi gic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+<div><h3>Audit Trail &amp; Compliance Gap</h3><span class="gsev c">Enterprise Concern</span></div>
+</div>
+<p>Key community critique: "Strands hides complexity inside the model's reasoning &mdash; great until you need to explain to an auditor exactly which tools were called in which order and why."</p>
+<div class="gr"><strong>Fix:</strong> Use OTel traces + CloudWatch for tool-call audit logs. For strict compliance, keep LangGraph's explicit graph as the audit record. &mdash; <a href="https://dev.to/aws-builders/aws-strands-replaced-60-lines-of-langgraph-with-3-heres-the-full-story-2ok0" target="_blank" rel="noopener noreferrer">dev.to comment &#8599;</a></div>
+</div>
+<div class="gc">
+<div class="gh">
+<div class="gi gip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg></div>
+<div><h3>Context Window Overflow</h3><span class="gsev p">Production Config Required</span></div>
+</div>
+<p>Long agentic loops silently overflow the model context window without explicit state management. Unlike LangGraph's visible state object, Strands requires configuring a <code>SlidingWindowConversationManager</code> to prevent crashes.</p>
+<div class="gr"><strong>Fix:</strong> Always set <code>SlidingWindowConversationManager</code> for production agents (now flagged as required in the official docs). &mdash; <a href="https://strandsagents.com/docs/user-guide/deploy/operating-agents-in-production/" target="_blank" rel="noopener noreferrer">Official Strands Docs &#8599;</a></div>
+</div>
+<div class="gc">
+<div class="gh">
+<div class="gi gip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+<div><h3>Large Multi-Agent Architectures</h3><span class="gsev p">Use Agent Squad Instead</span></div>
+</div>
+<p>For 10+ specialized sub-agents, the AWS team itself recommends <strong>Agent Squad</strong> over native Strands orchestration alone. Strands handles per-agent reasoning; Agent Squad handles complex cross-agent routing.</p>
+<div class="gr"><strong>Guidance:</strong> 2-5 agents: Strands agents-as-tools works cleanly. 10+ agents: combine with Agent Squad for routing. &mdash; <a href="https://dev.to/aws-builders/aws-strands-replaced-60-lines-of-langgraph-with-3-heres-the-full-story-2ok0" target="_blank" rel="noopener noreferrer">dev.to &#8599;</a></div>
+</div>
+<div class="gc">
+<div class="gh">
+<div class="gi gig"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+<div><h3>Steering Hooks Beat Graph Workflows</h3><span class="gsev g">Surprising Finding</span></div>
+</div>
+<p>Across 600 evaluation runs, Strands' <strong>Steering Hooks</strong> achieved <strong>100% accuracy</strong> &mdash; outperforming both simple prompts (82.5%) AND explicit graph-based workflows (80.8%). This challenges the assumption that explicit graphs are always more reliable for control.</p>
+<div class="gr"><strong>Source:</strong> Strands official 1-year production report, May 2026 &mdash; <a href="https://strandsagents.com/blog/" target="_blank" rel="noopener noreferrer">strandsagents.com &#8599;</a></div>
+</div>
+<div class="gc">
+<div class="gh">
+<div class="gi gig"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+<div><h3>Amazon Q CLI: Built With Strands</h3><span class="gsev g">Production Proof</span></div>
+</div>
+<p>AWS's own team shipped the production Amazon Q CLI agentic coding experience using Strands in <strong>3 weeks</strong> &mdash; before the public release. The strongest real-world signal that Strands is genuinely production-ready at scale.</p>
+<div class="gr"><strong>Implication:</strong> If AWS ships Q CLI with Strands, this is not a demo framework. &mdash; <a href="https://dev.to/aws/first-impressions-with-strands-agents-sdk-4hha" target="_blank" rel="noopener noreferrer">dev.to AWS &#8599;</a></div>
+</div>
+</div>
+</div>
+</section>
+<section id="code">
+<div class="wrap">
+<p class="eye">Before &amp; After</p>
+<h2 class="stit">Code Migration Examples</h2>
+<p class="ssub">Side-by-side comparisons showing how LangGraph/LangChain patterns translate to AWS Strands &mdash; with dramatic reductions in boilerplate.</p>
+<div class="cexs">
+<div>
+<div class="cext">Basic ReAct Tool Agent <span class="lb">~90% less code</span></div>
+<div class="cgr">
+<div class="cw2">
+<div class="ch"><span class="ctit">LangGraph (Before)</span><span class="cln">~40 lines</span></div>
+<pre><span class="ck">from</span> langchain_core.messages <span class="ck">import</span> HumanMessage
+<span class="ck">from</span> langchain_aws <span class="ck">import</span> ChatBedrock
+<span class="ck">from</span> langchain_core.tools <span class="ck">import</span> tool
+<span class="ck">from</span> langgraph.graph <span class="ck">import</span> StateGraph, END
+<span class="ck">from</span> langgraph.prebuilt <span class="ck">import</span> ToolNode
+<span class="ck">import</span> operator
+
+<span class="cc"># 1. Define state schema</span>
+<span class="ck">class</span> <span class="cx">AgentState</span>(TypedDict):
+    messages: Annotated[list, operator.add]
+
+<span class="cc"># 2. Define tool</span>
+<span class="ck">@tool</span>
+<span class="ck">def</span> <span class="cf">calculator</span>(expression: str) -&gt; str:
+    <span class="cc"># Evaluate a math expression</span>
+    <span class="ck">return</span> str(eval(expression))
+
+<span class="cc"># 3. Create model and bind tools</span>
+llm = <span class="cx">ChatBedrock</span>(model_id=<span class="cst">"anthropic.claude-3-5-sonnet"</span>)
+llm_with_tools = llm.bind_tools([calculator])
+
+<span class="cc"># 4. Define node functions</span>
+<span class="ck">def</span> <span class="cf">agent_node</span>(state):
+    response = llm_with_tools.invoke(state[<span class="cst">"messages"</span>])
+    <span class="ck">return</span> {<span class="cst">"messages"</span>: [response]}
+
+<span class="ck">def</span> <span class="cf">should_continue</span>(state):
+    <span class="ck">if</span> state[<span class="cst">"messages"</span>][-1].tool_calls:
+        <span class="ck">return</span> <span class="cst">"tools"</span>
+    <span class="ck">return</span> END
+
+<span class="cc"># 5. Build graph: nodes + edges</span>
+graph = <span class="cx">StateGraph</span>(<span class="cx">AgentState</span>)
+graph.add_node(<span class="cst">"agent"</span>, agent_node)
+graph.add_node(<span class="cst">"tools"</span>, <span class="cx">ToolNode</span>([calculator]))
+graph.add_edge(<span class="cst">"tools"</span>, <span class="cst">"agent"</span>)
+graph.add_conditional_edges(<span class="cst">"agent"</span>, should_continue)
+graph.set_entry_point(<span class="cst">"agent"</span>)
+agent = graph.compile()
+
+<span class="cc"># 6. Invoke</span>
+result = agent.invoke({
+    <span class="cst">"messages"</span>: [<span class="cx">HumanMessage</span>(<span class="cst">"sqrt(1764)?"</span>)]
+})</pre>
+</div>
+<div class="cw2">
+<div class="ch"><span class="ctit">AWS Strands (After)</span><span class="cln">3 lines core</span></div>
+<pre><span class="ck">from</span> strands <span class="ck">import</span> <span class="cx">Agent</span>
+<span class="ck">from</span> strands_tools <span class="ck">import</span> calculator
+
+<span class="cc"># Model-driven loop handles everything:
+# tool calling, state, and reasoning.</span>
+agent = <span class="cx">Agent</span>(tools=[calculator])
+agent(<span class="cst">"What is the square root of 1764?"</span>)
+
+<span class="cc"># Optional: explicit model + prompt config</span>
+<span class="ck">from</span> strands.models <span class="ck">import</span> BedrockModel
+
+agent = <span class="cx">Agent</span>(
+    model=<span class="cx">BedrockModel</span>(
+        model_id=<span class="cst">"anthropic.claude-3-5-sonnet-20241022-v2:0"</span>
+    ),
+    tools=[calculator],
+    system_prompt=<span class="cst">"You are a math assistant."</span>
+)
+agent(<span class="cst">"What is the square root of 1764?"</span>)</pre>
+</div>
+</div>
+</div>
+<div>
+<div class="cext">Multi-Agent Orchestration <span class="lb">~80% less code</span></div>
+<div class="cgr">
+<div class="cw2">
+<div class="ch"><span class="ctit">LangGraph (Before)</span><span class="cln">~35 lines</span></div>
+<pre><span class="ck">from</span> langgraph.graph <span class="ck">import</span> StateGraph, END
+<span class="ck">from</span> langgraph.prebuilt <span class="ck">import</span> create_react_agent
+<span class="ck">from</span> langchain_aws <span class="ck">import</span> ChatBedrock
+
+llm = <span class="cx">ChatBedrock</span>(model_id=<span class="cst">"claude-3-5-sonnet"</span>)
+
+research_agent = create_react_agent(
+    llm, tools=[web_search, arxiv_search]
+)
+writer_agent = create_react_agent(
+    llm, tools=[document_writer]
+)
+
+<span class="ck">class</span> <span class="cx">SupervisorState</span>(TypedDict):
+    messages: list
+    next_agent: str
+
+<span class="ck">def</span> <span class="cf">supervisor</span>(state):
+    <span class="cc"># routing logic ...</span>
+    <span class="ck">return</span> {<span class="cst">"next_agent"</span>: <span class="cst">"research"</span>}
+
+<span class="ck">def</span> <span class="cf">route</span>(state):
+    <span class="ck">return</span> state[<span class="cst">"next_agent"</span>]
+
+graph = <span class="cx">StateGraph</span>(<span class="cx">SupervisorState</span>)
+graph.add_node(<span class="cst">"supervisor"</span>, supervisor)
+graph.add_node(<span class="cst">"research"</span>, research_agent)
+graph.add_node(<span class="cst">"writer"</span>, writer_agent)
+graph.add_conditional_edges(
+    <span class="cst">"supervisor"</span>, route,
+    {<span class="cst">"research"</span>: <span class="cst">"research"</span>, <span class="cst">"end"</span>: END}
+)
+workflow = graph.compile()</pre>
+</div>
+<div class="cw2">
+<div class="ch"><span class="ctit">AWS Strands (After)</span><span class="cln">~10 lines</span></div>
+<pre><span class="ck">from</span> strands <span class="ck">import</span> <span class="cx">Agent</span>
+
+<span class="cc"># Sub-agents are just Agent objects</span>
+research_agent = <span class="cx">Agent</span>(
+    tools=[web_search, arxiv_search],
+    system_prompt=<span class="cst">"Research and summarize topics."</span>
+)
+writer_agent = <span class="cx">Agent</span>(
+    tools=[document_writer],
+    system_prompt=<span class="cst">"Write and format documents."</span>
+)
+
+<span class="cc"># Orchestrator treats sub-agents as tools.
+# The model decides routing autonomously.</span>
+orchestrator = <span class="cx">Agent</span>(
+    tools=[research_agent, writer_agent],
+    system_prompt=<span class="cst">"Coordinate research and writing."</span>
+)
+orchestrator(
+    <span class="cst">"Research quantum computing and write a summary."</span>
+)</pre>
+</div>
+</div>
+</div>
+<div>
+<div class="cext">Agentic RAG (OpenSearch + Bedrock) <span class="lb">~70% less code</span></div>
+<div class="cgr">
+<div class="cw2">
+<div class="ch"><span class="ctit">LangChain LCEL (Before)</span><span class="cln">~25 lines</span></div>
+<pre><span class="ck">from</span> langchain_aws <span class="ck">import</span> ChatBedrock, BedrockEmbeddings
+<span class="ck">from</span> langchain_community.vectorstores <span class="ck">import</span> OpenSearchVectorSearch
+<span class="ck">from</span> langchain_core.runnables <span class="ck">import</span> RunnablePassthrough
+<span class="ck">from</span> langchain_core.prompts <span class="ck">import</span> ChatPromptTemplate
+<span class="ck">from</span> langchain_core.output_parsers <span class="ck">import</span> StrOutputParser
+
+embeddings = <span class="cx">BedrockEmbeddings</span>(model_id=<span class="cst">"titan-embed-v2"</span>)
+vectorstore = <span class="cx">OpenSearchVectorSearch</span>(
+    opensearch_url=<span class="cst">"https://my-opensearch.aws"</span>,
+    index_name=<span class="cst">"my-docs"</span>,
+    embedding_function=embeddings,
+)
+retriever = vectorstore.as_retriever(search_kwargs={<span class="cst">"k"</span>: 5})
+
+prompt = <span class="cx">ChatPromptTemplate</span>.from_template(
+    <span class="cst">"Answer based on context: {context}
+Question: {question}"</span>
+)
+llm = <span class="cx">ChatBedrock</span>(model_id=<span class="cst">"claude-3-5-sonnet"</span>)
+
+chain = (
+    {<span class="cst">"context"</span>: retriever, <span class="cst">"question"</span>: <span class="cx">RunnablePassthrough</span>()}
+    | prompt | llm | <span class="cx">StrOutputParser</span>()
+)
+result = chain.invoke(<span class="cst">"What is the refund policy?"</span>)</pre>
+</div>
+<div class="cw2">
+<div class="ch"><span class="ctit">AWS Strands (After)</span><span class="cln">~12 lines</span></div>
+<pre><span class="ck">from</span> strands <span class="ck">import</span> <span class="cx">Agent</span>, tool
+<span class="ck">from</span> strands.models <span class="ck">import</span> BedrockModel
+<span class="ck">import</span> boto3
+
+opensearch = boto3.client(<span class="cst">"opensearchservice"</span>)
+
+<span class="cc"># Retrieval becomes a simple @tool decorator</span>
+<span class="ck">@tool</span>
+<span class="ck">def</span> <span class="cf">search_documents</span>(query: str) -&gt; str:
+    <span class="cc"># Search the knowledge base for relevant docs</span>
+    results = opensearch.search(
+        index=<span class="cst">"my-docs"</span>, body={<span class="cst">"query"</span>: query}
+    )
+    <span class="ck">return</span> format_results(results)
+
+<span class="cc"># Agent auto-decides when/how to retrieve</span>
+rag_agent = <span class="cx">Agent</span>(
+    model=<span class="cx">BedrockModel</span>(model_id=<span class="cst">"claude-3-5-sonnet"</span>),
+    tools=[search_documents],
+    system_prompt=<span class="cst">"Answer using the knowledge base."</span>
+)
+rag_agent(<span class="cst">"What is the refund policy?"</span>)</pre>
+</div>
+</div>
+</div>
+<div>
+<div class="cext">Hybrid: LangGraph Orchestrates Strands Agents <span class="lb">AWS-recommended pattern</span></div>
+<div class="cw2" style="max-width:700px">
+<div class="ch"><span class="ctit">Hybrid Architecture Code</span><span class="cln">Best of both worlds</span></div>
+<pre><span class="ck">from</span> langgraph.graph <span class="ck">import</span> StateGraph, END
+<span class="ck">from</span> strands <span class="ck">import</span> <span class="cx">Agent</span>
+
+<span class="cc"># Strands agents for autonomous reasoning</span>
+research_strands = <span class="cx">Agent</span>(tools=[web_search, arxiv])
+analysis_strands = <span class="cx">Agent</span>(tools=[calculator, code_exec])
+
+<span class="cc"># LangGraph for deterministic workflow control</span>
+<span class="ck">def</span> <span class="cf">research_node</span>(state):
+    result = research_strands(state[<span class="cst">"query"</span>])
+    <span class="ck">return</span> {<span class="cst">"research"</span>: result.message}
+
+<span class="ck">def</span> <span class="cf">analysis_node</span>(state):
+    result = analysis_strands(state[<span class="cst">"research"</span>])
+    <span class="ck">return</span> {<span class="cst">"analysis"</span>: result.message}
+
+<span class="ck">def</span> <span class="cf">route</span>(state):
+    <span class="cc"># LangGraph controls deterministic flow</span>
+    <span class="ck">if</span> state.get(<span class="cst">"needs_analysis"</span>):
+        <span class="ck">return</span> <span class="cst">"analyze"</span>
+    <span class="ck">return</span> END
+
+graph = <span class="cx">StateGraph</span>(dict)
+graph.add_node(<span class="cst">"research"</span>, research_node)
+graph.add_node(<span class="cst">"analyze"</span>, analysis_node)
+graph.add_conditional_edges(<span class="cst">"research"</span>, route)
+graph.set_entry_point(<span class="cst">"research"</span>)
+pipeline = graph.compile()</pre>
+</div>
+</div>
+
+</div></div></section>
+<section id="decision">
+<div class="wrap">
+<p class="eye">Should I Migrate?</p>
+<h2 class="stit">Migration Decision Matrix</h2>
+<p class="ssub">For every major use case pattern, a clear verdict: fully migrate to Strands, partial migration, keep LangGraph, or go hybrid.</p>
+<div class="dh"><span>Scenario</span><span>Verdict</span><span>Reasoning</span></div>
+<div class="dm">
+<div class="dr"><div><div class="ds">New AWS-native agent (chatbot, Q&amp;A, API-caller)</div><div class="dss">Starting from scratch on AWS</div></div><div><span class="vr vf">Full Strands</span></div><div class="drn">Don&rsquo;t use LangChain at all. Strands is the right AWS default.</div></div>
+<div class="dr"><div><div class="ds">Existing LangChain RAG pipeline on AWS</div><div class="dss">LCEL chains + Bedrock / OpenSearch / S3</div></div><div><span class="vr vf">Migrate</span></div><div class="drn">Direct swap: LCEL chain &rarr; Strands agent + retrieval tool. Simpler and AWS-native.</div></div>
+<div class="dr"><div><div class="ds">Multi-agent pipeline (Bedrock + OpenSearch)</div><div class="dss">Supervisor + specialized sub-agents</div></div><div><span class="vr vf">Full Strands</span></div><div class="drn">Strands handles this natively and cleanly with agents-as-tools pattern.</div></div>
+<div class="dr"><div><div class="ds">Power BI / Snowflake Text-to-SQL agents</div><div class="dss">Enterprise BI automation on AWS</div></div><div><span class="vr vf">Full Strands</span></div><div class="drn">Ideal: define SQL execution + schema lookup as tools, agent handles reasoning.</div></div>
+<div class="dr"><div><div class="ds">Document intelligence pipeline (PDF, contracts)</div><div class="dss">Extract, classify, summarize documents</div></div><div><span class="vr vf">Migrate</span></div><div class="drn">Strands + Bedrock Data Automation handles this cleanly.</div></div>
+<div class="dr"><div><div class="ds">LangGraph graph with business-logic branching</div><div class="dss">Explicit conditional edges, typed state schema</div></div><div><span class="vr vh">Hybrid</span></div><div class="drn">Keep LangGraph for orchestration. Embed Strands agents inside each node.</div></div>
+<div class="dr"><div><div class="ds">Compliance / regulated workflow</div><div class="dss">Financial approvals, healthcare, audit-required</div></div><div><span class="vr vk">Keep LangGraph</span></div><div class="drn">Determinism is non-negotiable. LangGraph&rsquo;s graph topology is the audit trail.</div></div>
+<div class="dr"><div><div class="ds">Human-in-the-Loop (HITL) approval workflows</div><div class="dss">Pause &rarr; human review &rarr; resume pattern</div></div><div><span class="vr vk">Keep LangGraph</span></div><div class="drn">Or use Bedrock AgentCore for managed HITL. Strands lacks native checkpointing.</div></div>
+<div class="dr"><div><div class="ds">Cross-cloud / non-AWS deployment</div><div class="dss">GCP, Azure, or on-premise only</div></div><div><span class="vr vp">Evaluate</span></div><div class="drn">Strands works anywhere but LangChain has broader non-AWS integrations.</div></div>
+<div class="dr"><div><div class="ds">Complex multimodal pipeline</div><div class="dss">Vision + text + audio orchestration</div></div><div><span class="vr vp">Evaluate First</span></div><div class="drn">LangChain has deeper multimodal maturity. Test Strands before committing.</div></div>
+</div>
+</div>
+</section>
+<section id="hybrid">
+<div class="wrap wrap-n">
+<p class="eye">Best of Both Worlds</p>
+<h2 class="stit">AWS-Endorsed Hybrid Architecture</h2>
+<p class="ssub">AWS&rsquo;s own reference architecture combines LangGraph for macro-level orchestration and Strands for autonomous reasoning within each node &mdash; unified by MCP and AWS infrastructure.</p>
+<div class="ad">
+<div class="als">
+<div class="al alg">
+<div class="alt l">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+LangGraph &mdash; Workflow Orchestration Layer
+</div>
+<p>Handles macro-level deterministic routing, state transitions, conditional branching between workflow phases, and HITL checkpoints.</p>
+<div class="ans"><span class="an">Router Node</span><span class="an">StateGraph</span><span class="an">Conditional Edges</span><span class="an">HITL Checkpoint</span><span class="an">State Accumulator</span></div>
+</div>
+<div class="ac">&darr; each node calls into &darr;</div>
+<div class="al alo">
+<div class="alt s">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+Strands Agents &mdash; Autonomous Reasoning Layer
+</div>
+<p>Each LangGraph node contains a Strands agent that autonomously reasons, selects tools, and returns results without a prescribed sub-graph.</p>
+<div class="ans"><span class="an">Research Agent</span><span class="an">Analysis Agent</span><span class="an">Writer Agent</span><span class="an">Validation Agent</span></div>
+</div>
+<div class="ac">&darr; tools accessed via &darr;</div>
+<div class="al alm">
+<div class="alt m">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 6.1H3"/><path d="M21 12.1H3"/><path d="M15.1 18H3"/></svg>
+MCP &mdash; Standardized Tool Layer
+</div>
+<p>Standardized tool integration across both LangGraph nodes and Strands agents via native MCPClient &mdash; one tool protocol for both frameworks.</p>
+<div class="ans"><span class="an">Web Search</span><span class="an">Code Interpreter</span><span class="an">File System</span><span class="an">Database</span><span class="an">External APIs</span></div>
+</div>
+<div class="ac">&darr; backed by &darr;</div>
+<div class="al ala">
+<div class="alt a">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+AWS Infrastructure &mdash; Execution &amp; Persistence
+</div>
+<p>Unified AWS infrastructure for storage, memory, observability, and compute across all layers.</p>
+<div class="ans"><span class="an">Amazon Bedrock</span><span class="an">OpenSearch</span><span class="an">S3 Vectors</span><span class="an">DynamoDB</span><span class="an">Lambda</span><span class="an">CloudWatch</span><span class="an">X-Ray</span><span class="an">AgentCore</span></div>
+</div>
+</div>
+</div>
+<div class="cal cs3">
+<div class="cico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></svg></div>
+<div class="cbdy"><p><strong>&ldquo;LangGraph excels at orchestrating high-level workflows and directional processes, and Strands Agents optimizes autonomous agent interactions and decision-making at a more granular level.&rdquo;</strong><br><span style="color:var(--ctm);font-size:var(--txs)">&mdash; AWS Machine Learning Blog, August 2025</span></p></div>
+</div>
+</div>
+</section>
+<section id="roadmap">
+<div class="wrap wrap-n">
+<p class="eye">Step-by-Step Plan</p>
+<h2 class="stit">Phased Migration Roadmap</h2>
+<p class="ssub">A practical 4-phase approach to migrate your LangChain/LangGraph stack to AWS Strands &mdash; without breaking production.</p>
+<div class="cal cw3">
+<div class="cico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+<div class="cbdy"><p><strong>Golden rule:</strong> Don&rsquo;t migrate working LangGraph code just because you can. Start new projects with Strands and migrate LangChain code incrementally. Preserve any LangGraph workflows that use deterministic conditional edges for critical business logic.</p></div>
+</div>
+<div class="rm" style="margin-top:var(--s10)">
+<div class="rmi">
+<div class="rmt"><div class="rmd2 p1">1</div><div class="rml"></div></div>
+<div class="rmc">
+<div class="rmp">Phase 1 &mdash; Week 1&ndash;2</div>
+<div class="rmh">Audit &amp; Classify Existing Code</div>
+<div class="rmts">
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cp)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Inventory all LangChain chains, LangGraph graphs, and agents in your codebase</span></div>
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cp)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Label each as: &ldquo;simple agent&rdquo; (Strands-ready), &ldquo;RAG pipeline&rdquo; (Strands-ready), &ldquo;deterministic graph&rdquo; (keep LangGraph), or &ldquo;HITL&rdquo; (keep LangGraph / AgentCore)</span></div>
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cp)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Install Strands SDK: <code>pip install strands-agents strands-agents-tools</code></span></div>
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cp)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Set up OpenTelemetry tracing &rarr; CloudWatch / X-Ray as LangSmith replacement</span></div>
+</div>
+</div>
+</div>
+<div class="rmi">
+<div class="rmt"><div class="rmd2 p2">2</div><div class="rml"></div></div>
+<div class="rmc">
+<div class="rmp">Phase 2 &mdash; Week 3&ndash;4</div>
+<div class="rmh">Migrate RAG Pipelines &amp; Simple Agents</div>
+<div class="rmts">
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cbl)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Replace LCEL chains with Strands agents + tool-wrapped retrieval (OpenSearch, S3 Vectors)</span></div>
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cbl)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Convert simple <code>AgentExecutor</code> agents to <code>Agent(tools=[...])</code></span></div>
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cbl)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Swap LangChain memory for Strands session management + S3 Vectors Memory Plugin</span></div>
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cbl)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Run old and new agents in parallel &mdash; validate outputs match before cutting over</span></div>
+</div>
+</div>
+</div>
+<div class="rmi">
+<div class="rmt"><div class="rmd2 p3">3</div><div class="rml"></div></div>
+<div class="rmc">
+<div class="rmp">Phase 3 &mdash; Week 5&ndash;8</div>
+<div class="rmh">Migrate Multi-Agent Systems</div>
+<div class="rmts">
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ct2)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Replace LangGraph supervisor graphs with Strands orchestrator using agents-as-tools</span></div>
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ct2)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Migrate MCP tool integrations using native <code>MCPClient</code> &mdash; replace LangChain tool wrappers</span></div>
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ct2)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Deploy on AWS Lambda with Strands native handlers + structured CloudWatch dashboards</span></div>
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ct2)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Integrate Bedrock Knowledge Bases for managed RAG &mdash; replaces manual retrieval pipelines</span></div>
+</div>
+</div>
+</div>
+<div class="rmi">
+<div class="rmt"><div class="rmd2 p4">4</div><div class="rml"></div></div>
+<div class="rmc">
+<div class="rmp">Phase 4 &mdash; Ongoing</div>
+<div class="rmh">Hybrid Patterns &amp; Full AWS-Native Stack</div>
+<div class="rmts">
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cg)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>For deterministic LangGraph workflows: keep the graph skeleton, replace inner <code>create_react_agent</code> calls with Strands agents</span></div>
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cg)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Evaluate Bedrock AgentCore for HITL, long-running agents (up to 8 hours), and managed memory</span></div>
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cg)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>Deprecate LangSmith &mdash; replace with native OTel &rarr; X-Ray + CloudWatch + Bedrock evaluation</span></div>
+<div class="rmtk"><div class="ti"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cg)" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><span>All new agents start in Strands &mdash; no new LangChain code unless there is a documented gap justification</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<footer class="ft">
+<div class="wrap">
+<div class="fti">
+<div class="ftb">
+<svg width="22" height="22" viewBox="0 0 28 28" fill="none"><rect x="2" y="2" width="10" height="10" rx="2.5" fill="var(--cp)" opacity="0.4"/><rect x="16" y="9" width="10" height="10" rx="2.5" fill="var(--cp)"/></svg>
+Strands Migration Guide
+</div>
+<nav class="ftl">
+<a href="https://strandsagents.com/docs/" target="_blank" rel="noopener noreferrer">Strands Docs</a>
+<a href="https://github.com/strands-agents/sdk-python" target="_blank" rel="noopener noreferrer">GitHub SDK</a>
+<a href="https://aws.amazon.com/blogs/machine-learning/build-an-intelligent-financial-analysis-agent-with-langgraph-and-strands-agents/" target="_blank" rel="noopener noreferrer">AWS Hybrid Blog</a>
+<a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/comparing-agentic-ai-frameworks.html" target="_blank" rel="noopener noreferrer">AWS Framework Guide</a>
+</nav>
+<div class="ftn">Deep Research &bull; May 2026 &bull; For Mahantesh Hiremath</div>
+</div>
+</div>
+</footer>
+<script>
+(function(){
+var t=document.querySelector('[data-theme-toggle]');
+var r=document.documentElement;
+var d=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+r.setAttribute('data-theme',d);
+function si(m){
+if(!t)return;
+if(m==='dark'){
+t.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+}else{
+t.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+}
+}
+si(d);
+if(t){
+t.addEventListener('click',function(){
+d=d==='dark'?'light':'dark';
+r.setAttribute('data-theme',d);
+si(d);
+});
+}
+var hb=document.getElementById('hamburger');
+var nl=document.getElementById('navLinks');
+if(hb&&nl){
+hb.addEventListener('click',function(){
+var o=nl.classList.toggle('open');
+hb.setAttribute('aria-expanded',String(o));
+});
+nl.querySelectorAll('a').forEach(function(a){
+a.addEventListener('click',function(){
+nl.classList.remove('open');
+hb.setAttribute('aria-expanded','false');
+});
+});
+}
+})();
+</script>
+</body>
+</html>
